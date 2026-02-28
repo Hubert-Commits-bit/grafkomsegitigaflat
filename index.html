@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Penggambaran Segitiga - Half Plane</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    background: #f4f6f8;
+}
+#panel {
+    width: 320px;
+    padding: 15px;
+    background: white;
+    box-shadow: 2px 0 8px rgba(0,0,0,.15);
+}
+input {
+    width: 60px;
+}
+canvas {
+    background: #fff;
+    margin-left: 10px;
+    border: 1px solid #aaa;
+}
+pre {
+    background: #eef;
+    padding: 8px;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<div id="panel">
+<h3>Input Titik</h3>
+
+<b>P1</b><br>
+x <input id="x1" value="100"> y <input id="y1" value="100"><br><br>
+
+<b>P2</b><br>
+x <input id="x2" value="300"> y <input id="y2" value="120"><br><br>
+
+<b>P3</b><br>
+x <input id="x3" value="200"> y <input id="y3" value="300"><br><br>
+
+<button onclick="draw()">Gambar Segitiga</button>
+
+<h4>Persamaan Garis</h4>
+<pre id="info"></pre>
+
+</div>
+
+<canvas id="canvas" width="500" height="400"></canvas>
+
+<script>
+const ctx = canvas.getContext("2d");
+
+function lineEq(p1, p2) {
+    const A = p1.y - p2.y;
+    const B = p2.x - p1.x;
+    const C = -(A * p1.x + B * p1.y);
+    return {A,B,C};
+}
+
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    const P1 = {x:+x1.value, y:+y1.value};
+    const P2 = {x:+x2.value, y:+y2.value};
+    const P3 = {x:+x3.value, y:+y3.value};
+
+    // Persamaan garis
+    let L1 = lineEq(P1,P2);
+    let L2 = lineEq(P2,P3);
+    let L3 = lineEq(P3,P1);
+
+    let sumC = L1.C + L2.C + L3.C;
+    if (sumC < 0) {
+        [L1,L2,L3].forEach(L=>{
+            L.A *= -1;
+            L.B *= -1;
+            L.C *= -1;
+        });
+    }
+
+    // Bounding box
+    const minX = Math.floor(Math.min(P1.x,P2.x,P3.x));
+    const maxX = Math.ceil(Math.max(P1.x,P2.x,P3.x));
+    const minY = Math.floor(Math.min(P1.y,P2.y,P3.y));
+    const maxY = Math.ceil(Math.max(P1.y,P2.y,P3.y));
+
+    // Rasterisasi
+    for (let y=minY; y<=maxY; y++) {
+        for (let x=minX; x<=maxX; x++) {
+            if (
+                L1.A*x + L1.B*y + L1.C >= 0 &&
+                L2.A*x + L2.B*y + L2.C >= 0 &&
+                L3.A*x + L3.B*y + L3.C >= 0
+            ) {
+                ctx.fillStyle = "#7fbfff";
+                ctx.fillRect(x,y,1,1);
+            }
+        }
+    }
+
+    // Gambar outline
+    ctx.strokeStyle="black";
+    ctx.beginPath();
+    ctx.moveTo(P1.x,P1.y);
+    ctx.lineTo(P2.x,P2.y);
+    ctx.lineTo(P3.x,P3.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    info.textContent =
+`Garis P1-P2: ${L1.A}x + ${L1.B}y + ${L1.C} = 0
+Garis P2-P3: ${L2.A}x + ${L2.B}y + ${L2.C} = 0
+Garis P3-P1: ${L3.A}x + ${L3.B}y + ${L3.C} = 0
+
+Bounding Box:
+minX=${minX}, maxX=${maxX}
+minY=${minY}, maxY=${maxY}`;
+}
+
+draw();
+</script>
+
+</body>
+</html>
